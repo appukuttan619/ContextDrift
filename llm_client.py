@@ -187,6 +187,8 @@ class UnifiedChatSession:
                 config_args = {}
                 if json_mode:
                     config_args["response_mime_type"] = "application/json"
+                if self.system_instruction:
+                    config_args["system_instruction"] = self.system_instruction
                 
                 config = self.client.types.GenerateContentConfig(**config_args) if config_args else None
                 response = self.gemini_chat.send_message(message, config=config)
