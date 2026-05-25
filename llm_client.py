@@ -45,10 +45,9 @@ class LLMClient:
         # If no explicit provider is requested, let's try Gemini first if key is present
         if (self.provider == "gemini" or (not self.provider and gemini_key)) and self.genai:
             try:
-                # Test the key quickly
+                # Test the key quickly with a lightweight generation call to ensure active quota
                 client = self.genai.Client(api_key=gemini_key)
-                # Try a lightweight call
-                list(client.models.list())[0]
+                client.models.generate_content(model="gemini-2.5-flash", contents="Ping")
                 self.gemini_client = client
                 self.provider = "gemini"
                 if not self.model:

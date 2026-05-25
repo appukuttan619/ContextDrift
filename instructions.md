@@ -26,7 +26,8 @@ We have made major improvements and bug fixes across the repository:
 ### Phase 1: Context & Fallback Setup
 - **`main.py` Restored**: Restored the original prototype designed to run the context management loop (which was temporarily overwritten by the target application's CLI logic).
 - **`llm_client.py` Integration**: Refactored `main.py` to use your unified `LLMClient` instead of raw `google.genai.Client`. This automatically checks for `GEMINI_API_KEY` in the environment, fallback defaults, and provides a **100% offline fallback to local Ollama (`qwen2.5-coder`)** if the key is missing or invalid.
-- **Model Resolution**: Discovered that Google Gemini 2.0 Free Tier models were disabled (returning `limit: 0` / `Quota Exceeded` errors). Updated the default model in `llm_client.py` to **`gemini-2.5-flash`**, which has full active quota and runs Gemini cloud tasks instantly.
+- **Model Resolution & Quota Fix**: Discovered that Google Gemini 2.0 Free Tier models were disabled (returning `limit: 0` / `Quota Exceeded` errors). Updated the default model in `llm_client.py` to **`gemini-2.5-flash`**, which has full active quota.
+- **Robust Startup Quota Verification**: Replaced the default administrative model-listing key-test with a real, lightweight `generate_content` test call in `llm_client.py`'s `_detect_provider_and_model`. This correctly catches `429 Quota Exceeded` errors on boot if the user's daily API limits are exhausted, ensuring immediate, graceful fallback to local Ollama.
 
 ### Phase 2: Interactive Stateful Chatbot Transition
 - **Manager JSON Roadmapper**: Refactored the Manager's system instructions in `main.py` using strict JSON schemas and few-shot examples to output structured roadmaps (steps, roles, and descriptions) when a project is initiated.
