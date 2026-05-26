@@ -2,7 +2,7 @@ import os
 import sys
 import time
 import json
-from llm_client import LLMClient
+from wormhole_pm.llm_client import LLMClient
 
 # --- CONFIGURATION ---
 # Default API key provided by the user

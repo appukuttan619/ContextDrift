@@ -42,19 +42,34 @@ We have made major improvements and bug fixes across the repository:
   - The system catches this, reports progress to the Manager, and the Manager transitions to the next roadmap step, spawning the next Specialist and routing inputs to them seamlessly.
 - **Critical SDK system_instruction Fix**: Fixed a critical bug in `llm_client.py`'s `send_message()` where the Google GenAI SDK would completely overwrite the chat session's initial `system_instruction` when a custom `GenerateContentConfig` was passed. System instructions are now explicitly re-applied on every message send.
 
+### Phase 3: Project Restructuring and Modular Packaging
+- **Modular Package Creation**: Restructured the flat codebase files into a highly clean, structured, and modular Python package named `wormhole_pm`.
+- **Extracted Shared Utilities**: Consolidated ANSI color constants, system banners, and absolute workspace directory resolution logic (`get_workspace`) into `wormhole_pm/utils.py`.
+- **Unit Test Consolidation**: Moved flat test files into the `tests/` directory as `tests/test_wormhole_pm.py` using package-relative imports, ensuring all unit tests pass cleanly.
+- **Legacy Code Isolation**: Segregated all legacy prototypes (`first.py`, `test.py`, `ui.py`, `agent_manager.py`, `agent_manager1.py`, `check_models.py`, `llm_client.py`) into the `legacy/` directory to keep the root directory perfectly clean and professional.
+
 ---
 
 ## 3. Current Active Codebase State
 
-* **`main.py` (Root)**: A stateful, multi-agent cooperative chat REPL that acts as an interactive software development planner and simulator.
-* **`llm_client.py`**: Handles API key detection, unified Google Gemini / Ollama fallback, stateful session histories, and robust system instruction management.
-* **`output_app/`**: Subfolder where the generated NoteKeeper target CLI application (`db.py`, `cli.py`, `backend.py`, `main.py`, `ui.py`) is located. All import bugs and database initialization errors inside the NoteKeeper target app have been completely resolved and verified.
+* **`main.py` (Root)**: The interactive multi-agent cooperative chat REPL that acts as the chatbot planner and simulator. It now imports `LLMClient` directly from the `wormhole_pm` package.
+* **`wormhole_pm.py` (Root)**: The clean wrapper entry point routing CLI executions to `wormhole_pm.cli.main()`.
+* **`wormhole_pm/` Package**:
+  - **`__init__.py`**: Exports key system classes (`LLMClient`, `MasterAgent`, `SpecialistAgent`).
+  - **`llm_client.py`**: Handles API key detection, Gemini/Ollama fallback, stateful sessions, and system instruction configurations.
+  - **`orchestrator.py`**: Manages stateful roadmapping, high-level project goals, and Specialist delegation.
+  - **`specialists.py`**: Defines specialists' prompt definitions, instruction builders, and the state-free `SpecialistAgent` wrapper.
+  - **`verifier.py`**: Manages automated test executions and the iterative self-correction loops.
+  - **`utils.py`**: Exposes central utility constants/methods (ANSI colors, directory paths, banner).
+  - **`cli.py`**: Contains the command-line project orchestrator interface (supporting `init`, `status`, `run`, `run-all`, and `reset`).
+* **`tests/`**: Contains `test_wormhole_pm.py` verifying package reliability.
+* **`output_app/`**: Subfolder where the generated NoteKeeper target application (`db.py`, `cli.py`, `backend.py`, `main.py`, `ui.py`) is written and tested.
+* **`legacy/`**: Houses older prototypes and flat root modules to preserve references without cluttering current workspace.
 
 ---
 
 ## 4. Open Objectives & Next Steps (For Future AI Assistants)
 
-If the user requests additional features or improvements, the next assistant should focus on:
-1. **Expanding Specialists**: Creating system instructions for additional specialist roles (e.g., QA Engineers, DevOps Experts, Cart Engineers) to expand the simulation.
-2. **File Writing Integration**: Integrating code generation from the interactive Specialists so they can directly write the drafted modules into files inside `output_app/` dynamically as you chat.
-3. **Advanced Integration Tests**: Finishing Step 6 of the `output_app` roadmap (`test_cli.py`) to verify the generated e-commerce or notekeeper target applications.
+1. **Expanding Specialists**: Add specialized system instructions for more roles (e.g. QA Engineers, Frontend/Backend Developers, DevOps) inside `wormhole_pm/specialists.py`.
+2. **File Writing Integration**: Further integrate code generation inside the interactive Specialist chat loop so that modules are written automatically into `output_app/` during conversation.
+3. **Advanced Integration Tests**: Complete Step 6 of the NoteKeeper application roadmap (`test_cli.py`) to fully verify end-to-end user flows.
