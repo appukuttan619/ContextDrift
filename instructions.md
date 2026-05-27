@@ -54,6 +54,10 @@ We have made major improvements and bug fixes across the repository:
 - **Automatic Specialist Routing**: Connected domain mapping to spawning specialist states, interactive chats (`main.py`), and Master Agent roadmapping (`orchestrator.py`) to automatically route each specialist based on its role keywords.
 - **Robust Mid-Execution Run-Time Fallbacks**: Upgraded `generate_content()` and `send_message()` in `llm_client.py` to catch raw Gemini API exceptions (rate limits, service drops, quota exhaustion) *mid-execution*, print a warning, automatically transition the session's state/history and the client's provider globally to `"ollama"`, and gracefully complete the operation without crashing or losing chat history.
 
+### Phase 6: Persistent Project Sessions History & Dashboard Sync
+- **Stateful History Reconstruction**: Upgraded `llm_client.py` and `UnifiedChatSession` to load saved messages into active stateful chatbot streams (supporting both Gemini chats and Ollama buffers).
+- **Auto-Serialization Engine**: Configured automatic JSON saving under `/sessions/` on initialization and message updates.
+- **REST endpoints & UI Registry**: Exposed list, load, and delete REST endpoints, and created a sleek, glassmorphic "Saved Project Sessions" panel inside the Control Center sidebar.
 
 ---
 
