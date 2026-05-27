@@ -117,6 +117,26 @@ class TestWormholePM(unittest.TestCase):
         chat_planning = client.create_chat(domain="planning")
         self.assertEqual(chat_planning.model, planning_model)
 
+    def test_runtime_gemini_fallback(self):
+        """Verify LLMClient dynamically falls back to Ollama mid-execution if Gemini throws an error."""
+        client = LLMClient()
+        # Force provider to be gemini and set a dummy gemini client that will crash
+        client.provider = "gemini"
+        
+        class MockGeminiClient:
+            class Models:
+                def generate_content(self, *args, **kwargs):
+                    raise Exception("Simulated Gemini Quota Exceeded or API Drop")
+            models = Models()
+            
+        client.gemini_client = MockGeminiClient()
+        
+        # Call generate_content. It should crash on Gemini, fall back to Ollama, and succeed!
+        res = client.generate_content("Say test", domain="coding")
+        self.assertIsNotNone(res)
+        self.assertEqual(client.provider, "ollama")  # Should be updated to ollama
+
+
 
 if __name__ == "__main__":
     unittest.main()

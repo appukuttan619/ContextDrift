@@ -48,10 +48,12 @@ We have made major improvements and bug fixes across the repository:
 - **Unit Test Consolidation**: Moved flat test files into the `tests/` directory as `tests/test_wormhole_pm.py` using package-relative imports, ensuring all unit tests pass cleanly.
 - **Legacy Code Isolation**: Segregated all legacy prototypes (`first.py`, `test.py`, `ui.py`, `agent_manager.py`, `agent_manager1.py`, `check_models.py`, `llm_client.py`) into the `legacy/` directory to keep the root directory perfectly clean and professional.
 
-### Phase 5: Dynamic Specialist Model Routing
+### Phase 5: Dynamic Specialist Model Routing & Run-Time Fallbacks
 - **Central Model Routing Preferences (`config.py`)**: Designed a centralized configuration file mapping specific task categories (`planning`, `coding`, `security`, `testing`) to lists of preferred models. Specially tuned for RTX 2050 (4GB VRAM) systems to prioritize ultra-lightweight models (like Llama 3.2 3B and Qwen 2.5 Coder 1.5B/3B).
 - **Smart Model Resolution**: Built dynamic routing inside `llm_client.py`'s `get_model_for_domain(domain)` which queries local Ollama downloaded models or Gemini access on boot, and dynamically matches the agent session specifically to the best available expert.
 - **Automatic Specialist Routing**: Connected domain mapping to spawning specialist states, interactive chats (`main.py`), and Master Agent roadmapping (`orchestrator.py`) to automatically route each specialist based on its role keywords.
+- **Robust Mid-Execution Run-Time Fallbacks**: Upgraded `generate_content()` and `send_message()` in `llm_client.py` to catch raw Gemini API exceptions (rate limits, service drops, quota exhaustion) *mid-execution*, print a warning, automatically transition the session's state/history and the client's provider globally to `"ollama"`, and gracefully complete the operation without crashing or losing chat history.
+
 
 ---
 

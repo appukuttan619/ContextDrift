@@ -136,6 +136,7 @@ class LLMClient:
     def generate_content(self, prompt: str, system_instruction: Optional[str] = None, json_mode: bool = False, domain: Optional[str] = None) -> str:
         """
         Sends a single generation request to the selected LLM provider.
+        Supports automatic run-time fallback to Ollama if Gemini fails.
         """
         target_model = self.get_model_for_domain(domain) if domain else self.model
         
@@ -155,10 +156,16 @@ class LLMClient:
                 )
                 return response.text.strip()
             except Exception as e:
-                logger.error(f"Gemini API generation error on model {target_model}: {e}")
-                raise e
-        else:
-            # Ollama implementation
+                logger.warning(f"Gemini API generation error on model {target_model}: {e}")
+                logger.info("Automatically falling back to local Ollama mid-execution...")
+                # Switch client provider globally and re-resolve model
+                self.provider = "ollama"
+                self.model = self.get_model_for_domain("default")
+                target_model = self.get_model_for_domain(domain) if domain else self.model
+                # Fall through to Ollama implementation below
+            
+        # Ollama implementation
+        if True:
             try:
                 messages = []
                 if system_instruction:
@@ -221,6 +228,7 @@ class UnifiedChatSession:
     def send_message(self, message: str, json_mode: bool = False) -> str:
         """
         Sends a message in the stateful chat session and appends it to history.
+        Supports automatic run-time fallback to Ollama if Gemini fails.
         """
         if self.client.provider == "gemini" and self.gemini_chat:
             try:
@@ -237,10 +245,29 @@ class UnifiedChatSession:
                 self.history.append({"role": "assistant", "content": response.text})
                 return response.text.strip()
             except Exception as e:
-                logger.error(f"Gemini Chat Error on model {self.model}: {e}")
-                raise e
-        else:
-            # Ollama stateful implementation
+                logger.warning(f"Gemini Chat Error on model {self.model}: {e}")
+                logger.info("Automatically falling back to local Ollama mid-session...")
+                # Re-route client and session to Ollama
+                self.client.provider = "ollama"
+                
+                domain = "default"
+                if "pro" in self.model:
+                    domain = "planning"
+                elif "flash" in self.model:
+                    domain = "coding"
+                
+                self.model = self.client.get_model_for_domain(domain)
+                
+                # Sync session history format for Ollama
+                new_history = []
+                if self.system_instruction:
+                    new_history.append({"role": "system", "content": self.system_instruction})
+                new_history.extend(self.history)
+                self.history = new_history
+                # Fall through to Ollama implementation below
+                
+        # Ollama stateful implementation
+        if True:
             try:
                 self.history.append({"role": "user", "content": message})
                 
@@ -261,4 +288,5 @@ class UnifiedChatSession:
             except Exception as e:
                 logger.error(f"Ollama Chat Error on model {self.model}: {e}")
                 raise e
+
 
