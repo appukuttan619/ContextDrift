@@ -3,6 +3,8 @@ import sys
 import json
 import logging
 import shutil
+import re
+import time
 from typing import Dict, Any, Optional, List
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Body
 from fastapi.staticfiles import StaticFiles
@@ -56,12 +58,28 @@ class AppState:
         self.active_specialist_chat = None
         
         self.chat_state = "manager"  # 'manager' or 'specialist'
+        self.current_session_id = ""
         self.project_name = ""
         self.project_goal = ""
         self.roadmap = []
         self.current_step_index = 0
         self.active_specialist_role = ""
         self.chat_history = []  # List of dicts for UI: {"role": "manager"/"specialist"/"user", "name": "...", "content": "..."}
+
+    def serialize_session(self) -> Dict[str, Any]:
+        return {
+            "session_id": self.current_session_id,
+            "project_name": self.project_name,
+            "project_goal": self.project_goal,
+            "chat_state": self.chat_state,
+            "current_step_index": self.current_step_index,
+            "active_specialist_role": self.active_specialist_role,
+            "roadmap": self.roadmap,
+            "chat_history": self.chat_history,
+            "manager_chat_history": self.manager_chat.history if self.manager_chat else [],
+            "specialist_chat_history": self.active_specialist_chat.history if self.active_specialist_chat else [],
+            "updated_at": time.time()
+        }
 
 state = AppState()
 
@@ -120,6 +138,100 @@ def parse_manager_json(text: str) -> Dict[str, Any]:
             "response": text
         }
 
+def slugify(text: str) -> str:
+    text = text.lower().strip()
+    text = re.sub(r'[^\w\s-]', '', text)
+    text = re.sub(r'[\s_-]+', '_', text)
+    return text.strip('_')
+
+def save_current_session():
+    if not state.project_name and not state.project_goal:
+        return
+    
+    if not state.current_session_id:
+        proj_slug = slugify(state.project_name or "untitled")
+        state.current_session_id = f"{proj_slug}_{int(time.time())}"
+        
+    sessions_dir = os.path.join(current_dir, "sessions")
+    os.makedirs(sessions_dir, exist_ok=True)
+    
+    session_file = os.path.join(sessions_dir, f"{state.current_session_id}.json")
+    try:
+        with open(session_file, "w", encoding="utf-8") as f:
+            json.dump(state.serialize_session(), f, indent=4)
+        logger.info(f"Session saved successfully: {state.current_session_id}")
+    except Exception as e:
+        logger.error(f"Failed to save session: {e}")
+
+def load_session_by_id(session_id: str) -> bool:
+    sessions_dir = os.path.join(current_dir, "sessions")
+    session_file = os.path.join(sessions_dir, f"{session_id}.json")
+    if not os.path.exists(session_file):
+        return False
+        
+    try:
+        with open(session_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            
+        state.current_session_id = data.get("session_id", session_id)
+        state.project_name = data.get("project_name", "")
+        state.project_goal = data.get("project_goal", "")
+        state.chat_state = data.get("chat_state", "manager")
+        state.current_step_index = data.get("current_step_index", 0)
+        state.active_specialist_role = data.get("active_specialist_role", "")
+        state.roadmap = data.get("roadmap", [])
+        state.chat_history = data.get("chat_history", [])
+        
+        # Reconstruct chat models
+        manager_hist = data.get("manager_chat_history", [])
+        specialist_hist = data.get("specialist_chat_history", [])
+        
+        # 1. Reconstruct Manager Chat
+        if manager_hist:
+            state.manager_chat = state.client.create_chat(
+                system_instruction=MANAGER_SYSTEM_INSTRUCTION,
+                domain="planning",
+                history=manager_hist
+            )
+        else:
+            state.manager_chat = None
+            
+        # 2. Reconstruct Specialist Chat
+        if specialist_hist and state.chat_state == "specialist" and state.roadmap:
+            step = state.roadmap[state.current_step_index]
+            
+            # Map role to domain key
+            role_lower = step["role"].lower()
+            spec_domain = "default"
+            if any(kw in role_lower for kw in ["login", "auth", "security", "crypt"]):
+                spec_domain = "security"
+            elif any(kw in role_lower for kw in ["db", "database", "sql", "schema", "back", "server", "api", "logic", "front", "web", "ui", "ux", "client", "code", "dev"]):
+                spec_domain = "coding"
+            elif any(kw in role_lower for kw in ["test", "qa", "assert", "verify"]):
+                spec_domain = "testing"
+            elif any(kw in role_lower for kw in ["plan", "manager", "pm", "architect"]):
+                spec_domain = "planning"
+                
+            spec_instruction = make_specialist_instruction(
+                role=step["role"],
+                title=step["title"],
+                description=step["description"],
+                project_name=state.project_name
+            )
+            state.active_specialist_chat = state.client.create_chat(
+                system_instruction=spec_instruction,
+                domain=spec_domain,
+                history=specialist_hist
+            )
+        else:
+            state.active_specialist_chat = None
+            
+        logger.info(f"Session loaded successfully: {session_id}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to load session {session_id}: {e}")
+        return False
+
 # --- API ENDPOINTS ---
 
 @app.get("/api/status")
@@ -135,6 +247,7 @@ def get_status():
         current_roadmap = state.master_agent.state["roadmap"]
         
     return {
+        "session_id": state.current_session_id,
         "project_name": state.project_name or state.master_agent.state.get("project_name", ""),
         "project_goal": state.project_goal or state.master_agent.state.get("project_goal", ""),
         "architecture": state.master_agent.state.get("global_architecture_notes", "SQLite DB, modular design"),
@@ -210,6 +323,7 @@ def initialize_project(payload: Dict[str, str] = Body(...)):
         
     state.project_goal = goal
     state.chat_history = []
+    state.current_session_id = ""  # Reset active session ID on new init
     
     # Initialize manager chat
     state.manager_chat = state.client.create_chat(system_instruction=MANAGER_SYSTEM_INSTRUCTION, domain="planning")
@@ -272,6 +386,7 @@ def initialize_project(payload: Dict[str, str] = Body(...)):
             "content": parsed.get("response")
         })
         
+    save_current_session()
     return get_status()
 
 @app.post("/api/chat")
@@ -435,6 +550,7 @@ def handle_chat_message(payload: Dict[str, str] = Body(...)):
                 state.active_specialist_chat = None
                 state.active_specialist_role = ""
 
+    save_current_session()
     return get_status()
 
 # --- AUTONOMOUS ACTIONS ---
@@ -520,6 +636,67 @@ def reset_workspace():
             
     logger.info("Workspace has been fully reset by Web UI.")
     return {"success": True, "message": "Workspace has been fully reset and cleared!"}
+
+# --- SESSIONS HISTORY API ---
+
+@app.get("/api/sessions")
+def list_sessions():
+    """Lists all saved project sessions."""
+    sessions_dir = os.path.join(current_dir, "sessions")
+    if not os.path.exists(sessions_dir):
+        return {"sessions": []}
+        
+    sessions = []
+    try:
+        for filename in os.listdir(sessions_dir):
+            if filename.endswith(".json"):
+                file_path = os.path.join(sessions_dir, filename)
+                with open(file_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    sessions.append({
+                        "session_id": data.get("session_id"),
+                        "project_name": data.get("project_name"),
+                        "project_goal": data.get("project_goal"),
+                        "chat_state": data.get("chat_state"),
+                        "current_step_index": data.get("current_step_index"),
+                        "roadmap_length": len(data.get("roadmap", [])),
+                        "updated_at": data.get("updated_at", 0)
+                    })
+        # Sort sessions by updated_at descending
+        sessions.sort(key=lambda s: s["updated_at"], reverse=True)
+    except Exception as e:
+        logger.error(f"Failed to list sessions: {e}")
+        
+    return {"sessions": sessions}
+
+@app.post("/api/sessions/load")
+def load_session_endpoint(payload: Dict[str, str] = Body(...)):
+    """Loads a specific project session by ID."""
+    session_id = payload.get("session_id", "").strip()
+    if not session_id:
+        raise HTTPException(status_code=400, detail="session_id is required.")
+        
+    success = load_session_by_id(session_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Session file not found or failed to load.")
+        
+    return get_status()
+
+@app.delete("/api/sessions/{session_id}")
+def delete_session(session_id: str):
+    """Deletes a specific project session by ID."""
+    sessions_dir = os.path.join(current_dir, "sessions")
+    session_file = os.path.join(sessions_dir, f"{session_id}.json")
+    if os.path.exists(session_file):
+        try:
+            os.remove(session_file)
+            if state.current_session_id == session_id:
+                state.current_session_id = ""
+            return {"success": True, "message": "Session deleted successfully."}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to delete session: {e}")
+    else:
+        raise HTTPException(status_code=404, detail="Session not found.")
 
 # Serve the static single-page web panel
 @app.get("/", response_class=HTMLResponse)

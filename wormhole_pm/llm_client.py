@@ -188,27 +188,27 @@ class LLMClient:
                 logger.error(f"Ollama local generation error on model {target_model}: {e}")
                 raise e
 
-    def create_chat(self, system_instruction: Optional[str] = None, domain: Optional[str] = None) -> 'UnifiedChatSession':
+    def create_chat(self, system_instruction: Optional[str] = None, domain: Optional[str] = None, history: Optional[List[Dict[str, str]]] = None) -> 'UnifiedChatSession':
         """
         Creates a new stateful chat session.
         """
-        return UnifiedChatSession(self, system_instruction, domain=domain)
+        return UnifiedChatSession(self, system_instruction, domain=domain, history=history)
 
 
 class UnifiedChatSession:
     """
     Maintains a chat context history for either Gemini or Ollama.
     """
-    def __init__(self, client: LLMClient, system_instruction: Optional[str] = None, domain: Optional[str] = None):
+    def __init__(self, client: LLMClient, system_instruction: Optional[str] = None, domain: Optional[str] = None, history: Optional[List[Dict[str, str]]] = None):
         self.client = client
         self.system_instruction = system_instruction
-        self.history: List[Dict[str, str]] = []
+        self.history: List[Dict[str, str]] = history or []
         
         # Determine the model for this chat session
         self.model = self.client.get_model_for_domain(domain) if domain else self.client.model
         
-        # If there is a system instruction, record it
-        if self.system_instruction and self.client.provider == "ollama":
+        # If there is a system instruction and no history, record it for Ollama
+        if not history and self.system_instruction and self.client.provider == "ollama":
             # For Ollama we keep the system instruction at the very beginning of message history
             self.history.append({"role": "system", "content": self.system_instruction})
         
@@ -220,10 +220,31 @@ class UnifiedChatSession:
                 config_args["system_instruction"] = self.system_instruction
             
             config = self.client.types.GenerateContentConfig(**config_args) if config_args else None
-            self.gemini_chat = self.client.gemini_client.chats.create(
-                model=self.model,
-                config=config
-            )
+            
+            try:
+                gemini_history = []
+                if history:
+                    for msg in history:
+                        if msg["role"] == "system":
+                            continue
+                        role = "user" if msg["role"] == "user" else "model"
+                        gemini_history.append(
+                            self.client.types.Content(
+                                role=role,
+                                parts=[self.client.types.Part.from_text(text=msg["content"])]
+                            )
+                        )
+                self.gemini_chat = self.client.gemini_client.chats.create(
+                    model=self.model,
+                    config=config,
+                    history=gemini_history
+                )
+            except Exception as ex:
+                logger.warning(f"Failed to load chat history in Gemini SDK: {ex}. Recreating clean chat.")
+                self.gemini_chat = self.client.gemini_client.chats.create(
+                    model=self.model,
+                    config=config
+                )
 
     def send_message(self, message: str, json_mode: bool = False) -> str:
         """
