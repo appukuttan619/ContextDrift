@@ -87,7 +87,7 @@ class MasterAgent:
             f"}}"
         )
         
-        response_text = self.client.generate_content(prompt, system_instruction=system_instruction, json_mode=True)
+        response_text = self.client.generate_content(prompt, system_instruction=system_instruction, json_mode=True, domain="planning")
         
         # Clean response text in case LLMs wrapped it in markdown code blocks
         clean_text = response_text.replace("```json", "").replace("```", "").strip()

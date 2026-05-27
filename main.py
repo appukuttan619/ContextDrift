@@ -96,7 +96,7 @@ def parse_manager_response(response_text):
         }
 
 # --- INITIALIZATION ---
-manager_chat = client.create_chat(system_instruction=MANAGER_SYSTEM_INSTRUCTION)
+manager_chat = client.create_chat(system_instruction=MANAGER_SYSTEM_INSTRUCTION, domain="planning")
 
 current_state = ChatState.MANAGER
 project_name = ""
@@ -154,14 +154,19 @@ while True:
                     step = roadmap[current_step_index]
                     active_specialist_role = step["role"]
                     
-                    # Spawn first Specialist
-                    spec_instruction = make_specialist_instruction(
-                        role=step["role"],
-                        title=step["title"],
-                        description=step["description"],
-                        project_name=project_name
-                    )
-                    active_specialist_chat = client.create_chat(system_instruction=spec_instruction)
+                    # Determine domain based on role keyword
+                    role_lower = step["role"].lower()
+                    spec_domain = "default"
+                    if any(kw in role_lower for kw in ["login", "auth", "security", "crypt"]):
+                        spec_domain = "security"
+                    elif any(kw in role_lower for kw in ["db", "database", "sql", "schema", "back", "server", "api", "logic", "front", "web", "ui", "ux", "client", "code", "dev"]):
+                        spec_domain = "coding"
+                    elif any(kw in role_lower for kw in ["test", "qa", "assert", "verify"]):
+                        spec_domain = "testing"
+                    elif any(kw in role_lower for kw in ["plan", "manager", "pm", "architect"]):
+                        spec_domain = "planning"
+
+                    active_specialist_chat = client.create_chat(system_instruction=spec_instruction, domain=spec_domain)
                     
                     print(f"\nGEMINI (Manager):\n{parsed.get('response')}\n")
                     print("=" * 50)
@@ -196,14 +201,19 @@ while True:
                     next_step = roadmap[current_step_index]
                     active_specialist_role = next_step["role"]
                     
-                    # Spawn next Specialist
-                    spec_instruction = make_specialist_instruction(
-                        role=next_step["role"],
-                        title=next_step["title"],
-                        description=next_step["description"],
-                        project_name=project_name
-                    )
-                    active_specialist_chat = client.create_chat(system_instruction=spec_instruction)
+                    # Determine domain based on role keyword
+                    role_lower = next_step["role"].lower()
+                    spec_domain = "default"
+                    if any(kw in role_lower for kw in ["login", "auth", "security", "crypt"]):
+                        spec_domain = "security"
+                    elif any(kw in role_lower for kw in ["db", "database", "sql", "schema", "back", "server", "api", "logic", "front", "web", "ui", "ux", "client", "code", "dev"]):
+                        spec_domain = "coding"
+                    elif any(kw in role_lower for kw in ["test", "qa", "assert", "verify"]):
+                        spec_domain = "testing"
+                    elif any(kw in role_lower for kw in ["plan", "manager", "pm", "architect"]):
+                        spec_domain = "planning"
+
+                    active_specialist_chat = client.create_chat(system_instruction=spec_instruction, domain=spec_domain)
 
                     # Update Manager about the transition
                     transition_prompt = (

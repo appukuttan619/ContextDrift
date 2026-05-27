@@ -48,21 +48,27 @@ We have made major improvements and bug fixes across the repository:
 - **Unit Test Consolidation**: Moved flat test files into the `tests/` directory as `tests/test_wormhole_pm.py` using package-relative imports, ensuring all unit tests pass cleanly.
 - **Legacy Code Isolation**: Segregated all legacy prototypes (`first.py`, `test.py`, `ui.py`, `agent_manager.py`, `agent_manager1.py`, `check_models.py`, `llm_client.py`) into the `legacy/` directory to keep the root directory perfectly clean and professional.
 
+### Phase 5: Dynamic Specialist Model Routing
+- **Central Model Routing Preferences (`config.py`)**: Designed a centralized configuration file mapping specific task categories (`planning`, `coding`, `security`, `testing`) to lists of preferred models. Specially tuned for RTX 2050 (4GB VRAM) systems to prioritize ultra-lightweight models (like Llama 3.2 3B and Qwen 2.5 Coder 1.5B/3B).
+- **Smart Model Resolution**: Built dynamic routing inside `llm_client.py`'s `get_model_for_domain(domain)` which queries local Ollama downloaded models or Gemini access on boot, and dynamically matches the agent session specifically to the best available expert.
+- **Automatic Specialist Routing**: Connected domain mapping to spawning specialist states, interactive chats (`main.py`), and Master Agent roadmapping (`orchestrator.py`) to automatically route each specialist based on its role keywords.
+
 ---
 
 ## 3. Current Active Codebase State
 
-* **`main.py` (Root)**: The interactive multi-agent cooperative chat REPL that acts as the chatbot planner and simulator. It now imports `LLMClient` directly from the `wormhole_pm` package.
+* **`main.py` (Root)**: The interactive multi-agent cooperative chat REPL that acts as the chatbot planner and simulator. It dynamically resolves domain keys from specialist roles to spawn chats on the best available expert model.
 * **`wormhole_pm.py` (Root)**: The clean wrapper entry point routing CLI executions to `wormhole_pm.cli.main()`.
 * **`wormhole_pm/` Package**:
   - **`__init__.py`**: Exports key system classes (`LLMClient`, `MasterAgent`, `SpecialistAgent`).
-  - **`llm_client.py`**: Handles API key detection, Gemini/Ollama fallback, stateful sessions, and system instruction configurations.
+  - **`config.py`**: Holds centralized model routing preferences mapped by domain for Gemini and Ollama.
+  - **`llm_client.py`**: Handles API key detection, Gemini/Ollama fallback, stateful sessions, dynamic model expert routing by domain, and metadata verification.
   - **`orchestrator.py`**: Manages stateful roadmapping, high-level project goals, and Specialist delegation.
-  - **`specialists.py`**: Defines specialists' prompt definitions, instruction builders, and the state-free `SpecialistAgent` wrapper.
+  - **`specialists.py`**: Defines specialists' prompt definitions, instruction builders, role-to-domain keyword extraction, and the state-free `SpecialistAgent` wrapper.
   - **`verifier.py`**: Manages automated test executions and the iterative self-correction loops.
   - **`utils.py`**: Exposes central utility constants/methods (ANSI colors, directory paths, banner).
   - **`cli.py`**: Contains the command-line project orchestrator interface (supporting `init`, `status`, `run`, `run-all`, and `reset`).
-* **`tests/`**: Contains `test_wormhole_pm.py` verifying package reliability.
+* **`tests/`**: Contains `test_wormhole_pm.py` verifying package reliability and dynamic model routing logic.
 * **`output_app/`**: Subfolder where the generated NoteKeeper target application (`db.py`, `cli.py`, `backend.py`, `main.py`, `ui.py`) is written and tested.
 * **`legacy/`**: Houses older prototypes and flat root modules to preserve references without cluttering current workspace.
 

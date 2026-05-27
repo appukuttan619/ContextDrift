@@ -61,8 +61,20 @@ class SpecialistAgent:
             "You are a Senior Software Developer. Write high-quality, bug-free, fully functional code inside a single markdown code block."
         )
         
+        # Map role to domain for dynamic routing
+        normalized_role = role.lower().replace(" ", "").replace("_", "").replace("-", "")
+        domain = "default"
+        if any(kw in normalized_role for kw in ["login", "auth", "security", "crypt"]):
+            domain = "security"
+        elif any(kw in normalized_role for kw in ["db", "database", "sql", "schema", "back", "server", "api", "logic", "front", "web", "ui", "ux", "client", "code", "dev"]):
+            domain = "coding"
+        elif any(kw in normalized_role for kw in ["test", "qa", "assert", "verify"]):
+            domain = "testing"
+        elif any(kw in normalized_role for kw in ["plan", "manager", "pm", "architect"]):
+            domain = "planning"
+            
         # Initialize a fresh state-free chat session (The "Wormhole")
-        self.chat = self.client.create_chat(system_instruction=self.system_instruction)
+        self.chat = self.client.create_chat(system_instruction=self.system_instruction, domain=domain)
 
     def _extract_code_block(self, text: str) -> str:
         """

@@ -98,5 +98,25 @@ class TestWormholePM(unittest.TestCase):
         self.assertEqual(len(new_master.state["roadmap"]), 1)
         self.assertEqual(new_master.state["roadmap"][0]["title"], "Setup")
 
+    def test_dynamic_model_routing(self):
+        """Verify LLMClient dynamically routes models based on domain configurations."""
+        client = LLMClient()
+        
+        # Test routing for coding
+        coding_model = client.get_model_for_domain("coding")
+        self.assertIsNotNone(coding_model)
+        
+        # Test routing for planning
+        planning_model = client.get_model_for_domain("planning")
+        self.assertIsNotNone(planning_model)
+        
+        # Verify creating chat session with a domain sets the expected model
+        chat = client.create_chat(domain="coding")
+        self.assertEqual(chat.model, coding_model)
+        
+        chat_planning = client.create_chat(domain="planning")
+        self.assertEqual(chat_planning.model, planning_model)
+
+
 if __name__ == "__main__":
     unittest.main()
