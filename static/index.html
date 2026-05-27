@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wormhole PM Control Panel</title>
+    <!-- Google Fonts Inter & Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked JS for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --surface-color: rgba(17, 24, 39, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.08);
+            --accent-violet: #8b5cf6;
+            --accent-indigo: #6366f1;
+            --accent-teal: #14b8a6;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --glass-blur: blur(16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 40%);
+        }
+
+        h1, h2, h3, h4, .brand-font {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* --- HEADER --- */
+        header {
+            height: 70px;
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: var(--glass-blur);
+            border-bottom: 1px solid var(--surface-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            background: linear-gradient(135deg, var(--accent-violet), var(--accent-indigo));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.5));
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            background: linear-gradient(120deg, #ffffff, #c7d2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .sys-badges {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--surface-border);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+
+        .badge-green i { color: var(--accent-emerald); }
+        .badge-violet i { color: var(--accent-violet); }
+
+        /* --- MAIN WORKSPACE --- */
+        .workspace {
+            flex: 1;
+            display: flex;
+            height: calc(100vh - 70px);
+            overflow: hidden;
+        }
+
+        /* --- PANELS (GLASS DESIGN) --- */
+        .panel {
+            background: var(--surface-color);
+            backdrop-filter: var(--glass-blur);
+            border-right: 1px solid var(--surface-border);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Settings & Configuration Panel */
+        .settings-panel {
+            width: 25%;
+            min-width: 300px;
+            padding: 24px;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            width: 50%;
+            flex-grow: 1;
+            background: rgba(13, 18, 30, 0.55);
+        }
+
+        /* Roadmap/Milestones Tracker Panel */
+        .roadmap-panel {
+            width: 25%;
+            min-width: 320px;
+            border-right: none;
+            border-left: 1px solid var(--surface-border);
+            padding: 24px;
+        }
+
+        /* --- SCROLLABLE WRAPPER --- */
+        .scrollable {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .scrollable::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .scrollable::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        /* --- COMMON UI COMPONENTS --- */
+        h2.section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="text"], textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        select:focus, input[type="text"]:focus, textarea:focus {
+            border-color: var(--accent-violet);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-violet), var(--accent-indigo));
+            color: #ffffff;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            width: 100%;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--surface-border);
+            color: var(--text-primary);
+            box-shadow: none;
+        }
+
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .btn-red {
+            background: linear-gradient(135deg, var(--accent-red), #b91c1c);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-red:hover {
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+        }
+
+        /* --- MODE SWITCH TOGGLE --- */
+        .mode-container {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 4px;
+            display: flex;
+            margin-bottom: 24px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text-secondary);
+        }
+
+        .mode-tab.active {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* --- OLLAMA LOCAL LIST --- */
+        .ollama-box {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            padding: 12px;
+            font-size: 12px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .ollama-item {
+            padding: 6px 8px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+        }
+
+        .ollama-item i { color: var(--accent-teal); }
+
+        /* --- CHAT COMPONENT --- */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--surface-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(11, 15, 25, 0.3);
+        }
+
+        .chat-title-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .chat-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .chat-subtitle {
+            font-size: 11px;
+            color: var(--accent-teal);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            display: flex;
+            flex-direction: column;
+            animation: bubbleUp 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+        }
+
+        @keyframes bubbleUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-sender {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-left: 12px;
+        }
+
+        .message-body {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--surface-border);
+            padding: 14px 18px;
+            border-radius: 16px 16px 16px 4px;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: #e5e7eb;
+        }
+
+        /* User Bubble Styling */
+        .message-user {
+            align-self: flex-end;
+        }
+
+        .message-user .message-sender {
+            align-self: flex-end;
+            padding-right: 12px;
+            color: var(--accent-emerald);
+        }
+
+        .message-user .message-body {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 95, 70, 0.15));
+            border-color: rgba(16, 185, 129, 0.25);
+            border-radius: 16px 16px 4px 16px;
+            color: #f0fdf4;
+        }
+
+        /* Manager Bubble Styling */
+        .message-manager .message-body {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.06), rgba(79, 70, 229, 0.12));
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        /* Specialist Bubble Styling */
+        .message-specialist .message-body {
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.05), rgba(13, 148, 136, 0.1));
+            border-color: rgba(20, 184, 166, 0.25);
+        }
+
+        /* System Messages Styling */
+        .message-system {
+            align-self: center;
+            max-width: 90%;
+        }
+
+        .message-system .message-body {
+            background: rgba(255, 255, 255, 0.02);
+            border-color: rgba(255, 255, 255, 0.05);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Markdown Styles in Messages */
+        .message-body p {
+            margin-bottom: 10px;
+        }
+
+        .message-body p:last-child {
+            margin-bottom: 0;
+        }
+
+        .message-body code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .message-body pre {
+            background: #060913;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 12px 0;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .message-body pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            font-size: 11.5px;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0d1222;
+            padding: 6px 12px;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: none;
+            font-size: 11px;
+            margin-top: 12px;
+            color: var(--text-secondary);
+            font-family: monospace;
+        }
+
+        .code-header + pre {
+            margin-top: 0;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: #ffffff;
+        }
+
+        /* --- CHAT INPUT BAR --- */
+        .chat-input-bar {
+            padding: 20px 24px;
+            background: rgba(11, 15, 25, 0.4);
+            border-top: 1px solid var(--surface-border);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .chat-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .chat-input-wrapper input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 13.5px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .chat-input-wrapper input:focus {
+            border-color: var(--accent-violet);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, var(--accent-violet), var(--accent-indigo));
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: scale(1.03);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.45);
+        }
+
+        /* --- ROADMAP TRACKER --- */
+        .roadmap-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .roadmap-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            padding: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        .roadmap-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--text-secondary);
+        }
+
+        .roadmap-card.completed::before { background-color: var(--accent-emerald); }
+        .roadmap-card.in_progress::before { background-color: var(--accent-amber); }
+        .roadmap-card.pending::before { background-color: var(--accent-indigo); }
+
+        .roadmap-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .roadmap-card-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #ffffff;
+            padding-right: 15px;
+        }
+
+        .roadmap-card-status {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .status-completed {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-emerald);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .status-in_progress {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent-amber);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .status-pending {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--accent-indigo);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .roadmap-card-details {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            line-height: 1.45;
+        }
+
+        .roadmap-card-details div {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .roadmap-card-details strong {
+            color: #d1d5db;
+        }
+
+        /* Loader Indicator */
+        .typing-loader {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid var(--surface-border);
+            width: fit-content;
+            margin-left: 24px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        /* --- PREVALENT INTRO SCREEN --- */
+        .intro-overlay {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 70px);
+            background: rgba(11, 15, 25, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 90;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: opacity 0.3s;
+        }
+
+        .intro-card {
+            background: rgba(17, 24, 39, 0.7);
+            border: 1px solid var(--surface-border);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            animation: cardScale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes cardScale {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1.0); opacity: 1; }
+        }
+
+        .intro-card h2 {
+            font-size: 26px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #ffffff, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .intro-card p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .intro-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo-section">
+            <i class="fa-solid fa-circle-nodes logo-icon"></i>
+            <h1>Wormhole PM Control Panel</h1>
+        </div>
+        <div class="sys-badges">
+            <div class="badge badge-green" id="provider-badge">
+                <i class="fa-solid fa-circle"></i>
+                <span id="provider-text">Loading client...</span>
+            </div>
+            <div class="badge badge-violet" id="model-badge">
+                <i class="fa-solid fa-brain"></i>
+                <span id="model-text">Searching expert...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- INTRO INITIALIZATION SCREEN -->
+    <div class="intro-overlay" id="intro-screen">
+        <div class="intro-card">
+            <h2>Welcome to Wormhole PM</h2>
+            <p>A high-fidelity hierarchical Multi-Agent context management system designed to completely prevent token bloat and context drift.</p>
+            
+            <div class="intro-input-group">
+                <label>What would you like to build today?</label>
+                <textarea id="project-goal-input" rows="4" placeholder="Example: Let's build an e-commerce website with user accounts, search indexing, and simulated checkouts."></textarea>
+                <button class="btn" id="start-project-btn">
+                    <i class="fa-solid fa-play"></i> Initialize New Project
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+        
+        <!-- LEFT PANEL: SETTINGS & CONFIGS -->
+        <div class="panel settings-panel">
+            <h2 class="section-title"><i class="fa-solid fa-sliders"></i> Control Center</h2>
+            
+            <div class="scrollable">
+                <div class="form-group">
+                    <label>Operational Mode</label>
+                    <div class="mode-container">
+                        <div class="mode-tab active" id="tab-interactive" onclick="setOperationalMode('interactive')">Interactive</div>
+                        <div class="mode-tab" id="tab-autonomous" onclick="setOperationalMode('autonomous')">Autonomous</div>
+                    </div>
+                </div>
+
+                <div id="settings-dynamic-form">
+                    <h3 style="font-size: 13px; font-weight:600; margin-bottom: 12px; color: var(--accent-violet)">Model Preference Routing</h3>
+                    
+                    <div class="form-group">
+                        <label>Planner / Architect</label>
+                        <select id="config-planning"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Developer Specialist</label>
+                        <select id="config-coding"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Security specialist</label>
+                        <select id="config-security"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>QA Specialist</label>
+                        <select id="config-testing"></select>
+                    </div>
+                    
+                    <button class="btn btn-outline" id="save-config-btn" style="margin-bottom: 24px;">
+                        <i class="fa-solid fa-floppy-disk"></i> Save Configurations
+                    </button>
+                </div>
+
+                <div class="form-group">
+                    <label>Downloaded Local Models</label>
+                    <div class="ollama-box" id="local-models-list">
+                        <div style="color: var(--text-secondary); text-align: center; margin-top: 10px;">Scanning...</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-red btn-outline" id="reset-workspace-btn" style="margin-top: 20px;">
+                    <i class="fa-solid fa-trash-can"></i> Reset & Clear Workspace
+                </button>
+            </div>
+        </div>
+
+        <!-- CENTER PANEL: INTERACTIVE CHAT REPL -->
+        <div class="panel chat-panel">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <div class="chat-title-info">
+                        <div class="chat-title" id="active-project-name">Interactive Workspace</div>
+                        <div class="chat-subtitle" id="active-state-tag">
+                            <i class="fa-solid fa-circle-dot"></i> Idle
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Chat Message Area -->
+                <div class="chat-messages" id="chat-messages-area">
+                    <div class="message-bubble message-system">
+                        <div class="message-body">
+                            <i class="fa-solid fa-circle-info"></i> System is online. Enter your goal above to initialize project planning!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Typing indicator -->
+                <div class="typing-loader" id="typing-indicator">
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                    <div class="dot"></div>
+                </div>
+
+                <!-- Chat Input area -->
+                <div class="chat-input-bar">
+                    <div class="chat-input-wrapper">
+                        <input type="text" id="chat-input-field" placeholder="Chat with active specialist..." disabled />
+                    </div>
+                    <button class="send-btn" id="chat-send-btn" disabled>
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: MILESTONES ROADMAP -->
+        <div class="panel roadmap-panel">
+            <h2 class="section-title"><i class="fa-solid fa-route"></i> Roadmap milestones</h2>
+            
+            <div class="scrollable">
+                <div class="form-group" id="autonomous-control-group" style="display: none; background: rgba(99, 102, 241, 0.05); padding: 12px; border-radius: 8px; border: 1px dashed rgba(99, 102, 241, 0.2); margin-bottom: 20px;">
+                    <label style="color: var(--accent-violet); margin-bottom: 6px;">Autonomous Executions</label>
+                    <button class="btn" id="run-auto-step-btn" style="padding: 8px 16px; font-size: 12px;">
+                        <i class="fa-solid fa-rocket"></i> Run Next Milestone
+                    </button>
+                </div>
+                
+                <div class="roadmap-cards" id="roadmap-milestones-list">
+                    <div style="color: var(--text-secondary); text-align: center; margin-top: 30px;">
+                        <i class="fa-solid fa-route" style="font-size: 24px; margin-bottom: 10px; opacity: 0.5;"></i>
+                        <p>No active project roadmap. Initialize planning first!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MAIN JAVASCRIPT HANDLERS -->
+    <script>
+        let isProjectActive = false;
+        let operationalMode = 'interactive'; // 'interactive' or 'autonomous'
+        let localDownloadedModels = [];
+
+        // Configure Markdown options
+        marked.setOptions({
+            gfm: true,
+            breaks: true,
+            headerIds: false,
+            mangle: false
+        });
+
+        // --- ON INITIALIZE ---
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSystemStatus();
+            fetchOllamaModels();
+            fetchConfigs();
+            
+            // Set up polling for roadmap changes in case autonomous runs in background
+            setInterval(pollSystemStatus, 3000);
+        });
+
+        // --- BUTTON BINDINGS ---
+        document.getElementById('start-project-btn').addEventListener('click', handleProjectInit);
+        document.getElementById('chat-send-btn').addEventListener('click', handleSendMessage);
+        document.getElementById('chat-input-field').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleSendMessage();
+        });
+        document.getElementById('save-config-btn').addEventListener('click', handleSaveConfig);
+        document.getElementById('reset-workspace-btn').addEventListener('click', handleResetWorkspace);
+        document.getElementById('run-auto-step-btn').addEventListener('click', triggerAutonomousStep);
+
+        // --- API HELPERS ---
+        
+        async function fetchSystemStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                updateUIElements(data);
+            } catch (err) {
+                console.error("Failed to fetch system status:", err);
+            }
+        }
+
+        async function pollSystemStatus() {
+            // Only poll if project is active
+            if (isProjectActive) {
+                await fetchSystemStatus();
+            }
+        }
+
+        async function fetchOllamaModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                const container = document.getElementById('local-models-list');
+                
+                if (data.success && data.models && data.models.length > 0) {
+                    localDownloadedModels = data.models;
+                    container.innerHTML = '';
+                    data.models.forEach(model => {
+                        const item = document.createElement('div');
+                        item.className = 'ollama-item';
+                        item.innerHTML = `<i class="fa-solid fa-box-open"></i> ${model}`;
+                        container.appendChild(item);
+                    });
+                } else {
+                    container.innerHTML = `<div style="color: var(--text-secondary); text-align: center; padding: 10px;">None found or Ollama is offline.</div>`;
+                }
+            } catch (err) {
+                console.error("Failed to fetch Ollama models:", err);
+            }
+        }
+
+        async function fetchConfigs() {
+            try {
+                const response = await fetch('/api/config');
+                const data = await response.json();
+                populateConfigSelects(data);
+            } catch (err) {
+                console.error("Failed to fetch configurations:", err);
+            }
+        }
+
+        function populateConfigSelects(data) {
+            const selectPlanning = document.getElementById('config-planning');
+            const selectCoding = document.getElementById('config-coding');
+            const selectSecurity = document.getElementById('config-security');
+            const selectTesting = document.getElementById('config-testing');
+
+            // Define possible model options
+            const models = [
+                "gemini-2.5-flash", "gemini-2.5-pro",
+                "llama3.2:latest", "llama3.2:3b", "llama3:latest",
+                "qwen2.5-coder:7b-instruct-q4_K_M", "qwen2.5-coder:3b", "qwen2.5-coder:1.5b",
+                "deepseek-coder:latest", "SmolLM2:latest"
+            ];
+
+            const selects = [selectPlanning, selectCoding, selectSecurity, selectTesting];
+            const keys = ["planning", "coding", "security", "testing"];
+            const defaults = [
+                data.gemini_domain_models.planning || data.default_gemini,
+                data.ollama_domain_models.coding[0] || data.default_ollama,
+                data.ollama_domain_models.security[0] || data.default_ollama,
+                data.ollama_domain_models.testing[0] || data.default_ollama
+            ];
+
+            selects.forEach((select, idx) => {
+                select.innerHTML = '';
+                models.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m;
+                    opt.textContent = m;
+                    if (m === defaults[idx]) opt.selected = true;
+                    select.appendChild(opt);
+                });
+            });
+        }
+
+        // --- EVENT HANDLERS ---
+
+        async function handleProjectInit() {
+            const textarea = document.getElementById('project-goal-input');
+            const goal = textarea.value.trim();
+            if (!goal) return alert("Please specify a goal!");
+
+            showTypingIndicator(true);
+            document.getElementById('intro-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('intro-screen').style.display = 'none';
+            }, 300);
+
+            try {
+                const endpoint = (operationalMode === 'interactive') ? '/api/init' : '/api/init-autonomous';
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ goal: goal })
+                });
+                
+                const data = await response.json();
+                isProjectActive = true;
+                updateUIElements(data);
+            } catch (err) {
+                alert("Failed to initialize project: " + err);
+                document.getElementById('intro-screen').style.display = 'flex';
+                document.getElementById('intro-screen').style.opacity = '1';
+            } finally {
+                showTypingIndicator(false);
+            }
+        }
+
+        async function handleSendMessage() {
+            const input = document.getElementById('chat-input-field');
+            const message = input.value.trim();
+            if (!message) return;
+
+            input.value = '';
+            showTypingIndicator(true);
+
+            // Append immediately locally as User bubble
+            appendMessageBubble("YOU", message, "user");
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const data = await response.json();
+                updateUIElements(data);
+            } catch (err) {
+                alert("Chat error: " + err);
+            } finally {
+                showTypingIndicator(false);
+            }
+        }
+
+        async function handleSaveConfig() {
+            const config = {
+                default_gemini: "gemini-2.5-flash",
+                default_ollama: document.getElementById('config-coding').value,
+                gemini_domain_models: {
+                    planning: document.getElementById('config-planning').value,
+                    coding: "gemini-2.5-flash",
+                    security: "gemini-2.5-flash",
+                    testing: "gemini-2.5-flash",
+                    default: "gemini-2.5-flash"
+                },
+                ollama_domain_models: {
+                    planning: [document.getElementById('config-planning').value, "llama3.2:latest"],
+                    coding: [document.getElementById('config-coding').value, "qwen2.5-coder:latest"],
+                    security: [document.getElementById('config-security').value, "llama3.2:latest"],
+                    testing: [document.getElementById('config-testing').value, "deepseek-coder:latest"],
+                    default: [document.getElementById('config-coding').value, "llama3.2:latest"]
+                }
+            };
+
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                const data = await response.json();
+                if (data.success) alert(data.message);
+                
+                // Refresh status
+                fetchSystemStatus();
+            } catch (err) {
+                alert("Save configuration failed: " + err);
+            }
+        }
+
+        async function handleResetWorkspace() {
+            if (!confirm("Are you sure you want to clear the chatbot state and wipe all files in output_app/?")) return;
+            
+            try {
+                const response = await fetch('/api/reset', { method: 'POST' });
+                const data = await response.json();
+                alert(data.message);
+                
+                // Reset locally
+                isProjectActive = false;
+                document.getElementById('intro-screen').style.display = 'flex';
+                document.getElementById('intro-screen').style.opacity = '1';
+                document.getElementById('project-goal-input').value = '';
+                
+                document.getElementById('chat-messages-area').innerHTML = `
+                    <div class="message-bubble message-system">
+                        <div class="message-body">
+                            <i class="fa-solid fa-circle-info"></i> System is online. Enter your goal above to initialize project planning!
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('roadmap-milestones-list').innerHTML = `
+                    <div style="color: var(--text-secondary); text-align: center; margin-top: 30px;">
+                        <i class="fa-solid fa-route" style="font-size: 24px; margin-bottom: 10px; opacity: 0.5;"></i>
+                        <p>No active project roadmap. Initialize planning first!</p>
+                    </div>
+                `;
+                
+                updateUIElements({
+                    project_name: "Interactive Workspace",
+                    chat_state: "manager",
+                    active_specialist_role: "",
+                    provider: "gemini",
+                    model: "gemini-2.5-flash"
+                });
+                
+            } catch (err) {
+                alert("Reset workspace failed: " + err);
+            }
+        }
+
+        async function triggerAutonomousStep() {
+            try {
+                const btn = document.getElementById('run-auto-step-btn');
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Triggering...`;
+                
+                const response = await fetch('/api/run-step', { method: 'POST' });
+                const data = await response.json();
+                
+                alert(data.message);
+                
+                // Fetch status to reflect modifications immediately
+                fetchSystemStatus();
+            } catch (err) {
+                alert("Autonomous validation failed: " + err);
+            } finally {
+                const btn = document.getElementById('run-auto-step-btn');
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-rocket"></i> Run Next Milestone`;
+            }
+        }
+
+        // --- VIEW UPDATES ---
+
+        function setOperationalMode(mode) {
+            operationalMode = mode;
+            document.getElementById('tab-interactive').className = (mode === 'interactive') ? 'mode-tab active' : 'mode-tab';
+            document.getElementById('tab-autonomous').className = (mode === 'autonomous') ? 'mode-tab active' : 'mode-tab';
+            
+            // Adjust panel highlights
+            document.getElementById('autonomous-control-group').style.display = (mode === 'autonomous') ? 'block' : 'none';
+            
+            // Toggle input bar availability if not planning
+            const inputField = document.getElementById('chat-input-field');
+            const sendBtn = document.getElementById('chat-send-btn');
+            
+            if (mode === 'autonomous') {
+                inputField.disabled = true;
+                sendBtn.disabled = true;
+                inputField.placeholder = "Running in Autonomous mode. Chat is disabled.";
+            } else if (isProjectActive) {
+                inputField.disabled = false;
+                sendBtn.disabled = false;
+                inputField.placeholder = "Chat with active specialist...";
+            }
+        }
+
+        function showTypingIndicator(show) {
+            document.getElementById('typing-indicator').style.display = show ? 'flex' : 'none';
+            if (show) {
+                const area = document.getElementById('chat-messages-area');
+                area.scrollTop = area.scrollHeight;
+            }
+        }
+
+        function updateUIElements(data) {
+            // Badges
+            document.getElementById('provider-text').textContent = data.provider.toUpperCase();
+            document.getElementById('model-text').textContent = data.model;
+
+            // Project details
+            document.getElementById('active-project-name').textContent = data.project_name || "Interactive Workspace";
+            
+            const stateTag = document.getElementById('active-state-tag');
+            if (data.chat_state === "specialist" && data.active_specialist_role) {
+                stateTag.innerHTML = `<i class="fa-solid fa-comments" style="color: var(--accent-teal)"></i> Specialist: ${data.active_specialist_role}`;
+            } else if (data.chat_state === "manager") {
+                stateTag.innerHTML = `<i class="fa-solid fa-user-tie" style="color: var(--accent-violet)"></i> Planner Manager Active`;
+            } else {
+                stateTag.innerHTML = `<i class="fa-solid fa-circle-dot" style="color: var(--text-secondary)"></i> Idle`;
+            }
+
+            // Toggle chat inputs based on mode and activity
+            const inputField = document.getElementById('chat-input-field');
+            const sendBtn = document.getElementById('chat-send-btn');
+            
+            if (data.project_name) {
+                isProjectActive = true;
+                document.getElementById('intro-screen').style.display = 'none';
+                
+                if (operationalMode === 'interactive') {
+                    inputField.disabled = false;
+                    sendBtn.disabled = false;
+                    inputField.placeholder = `Message ${data.active_specialist_role || 'Project Manager'}...`;
+                }
+            }
+
+            // Sync Chat History
+            if (data.history && data.history.length > 0) {
+                const chatArea = document.getElementById('chat-messages-area');
+                chatArea.innerHTML = ''; // Clear out
+                
+                data.history.forEach(msg => {
+                    if (msg.role === 'system') {
+                        appendSystemMessage(msg.content);
+                    } else {
+                        appendMessageBubble(msg.name, msg.content, msg.role);
+                    }
+                });
+                
+                // Scroll to bottom
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+
+            // Sync Roadmap Milestones list
+            if (data.roadmap && data.roadmap.length > 0) {
+                const roadmapContainer = document.getElementById('roadmap-milestones-list');
+                roadmapContainer.innerHTML = '';
+                
+                data.roadmap.forEach(step => {
+                    const card = document.createElement('div');
+                    
+                    // Deduce status
+                    let statusClass = 'pending';
+                    let statusLabel = 'Pending';
+                    if (step.status === 'completed' || step.status === true) {
+                        statusClass = 'completed';
+                        statusLabel = 'Completed';
+                    } else if (step.status === 'in_progress') {
+                        statusClass = 'in_progress';
+                        statusLabel = 'In Progress';
+                    }
+                    
+                    card.className = `roadmap-card ${statusClass}`;
+                    
+                    // Safe access in case fields represent main chat roadmap vs. CLI roadmap keys
+                    const title = step.title || step.name;
+                    const role = step.specialist_role || step.role;
+                    const valCmd = step.validation_command || 'None';
+                    const file = step.file_path || 'None';
+                    
+                    card.innerHTML = `
+                        <div class="roadmap-card-header">
+                            <div class="roadmap-card-title">${title}</div>
+                            <div class="roadmap-card-status status-${statusClass}">${statusLabel}</div>
+                        </div>
+                        <div class="roadmap-card-details">
+                            <div><i class="fa-solid fa-file-code" style="color: var(--accent-teal)"></i> <strong>File:</strong> ${file}</div>
+                            <div><i class="fa-solid fa-user-gear" style="color: var(--accent-violet)"></i> <strong>Role:</strong> ${role}</div>
+                            <div><i class="fa-solid fa-terminal" style="color: var(--accent-amber)"></i> <strong>Verify:</strong> <code>${valCmd}</code></div>
+                            <div style="margin-top: 6px; font-size: 11px; color: var(--text-secondary); display: block;">${step.description}</div>
+                        </div>
+                    `;
+                    roadmapContainer.appendChild(card);
+                });
+            }
+        }
+
+        function appendSystemMessage(content) {
+            const area = document.getElementById('chat-messages-area');
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble message-system';
+            bubble.innerHTML = `
+                <div class="message-body">
+                    <i class="fa-solid fa-circle-info"></i> ${content}
+                </div>
+            `;
+            area.appendChild(bubble);
+        }
+
+        function appendMessageBubble(senderName, content, role) {
+            const area = document.getElementById('chat-messages-area');
+            const bubble = document.createElement('div');
+            bubble.className = `message-bubble message-${role}`;
+            
+            // Format HTML markdown content
+            let parsedHTML = marked.parse(content);
+            
+            // Wrap PRE blocks inside standard layouts with Copy Buttons
+            parsedHTML = parsedHTML.replace(/<pre><code class="language-(\w+)">([\s\S]+?)<\/code><\/pre>/g, (match, lang, code) => {
+                return `
+                    <div class="code-header">
+                        <span>${lang.toUpperCase()}</span>
+                        <button class="copy-btn" onclick="copyCodeSnippet(this)"><i class="fa-regular fa-copy"></i> Copy</button>
+                    </div>
+                    <pre><code class="language-${lang}">${code}</code></pre>
+                `;
+            });
+            
+            parsedHTML = parsedHTML.replace(/<pre><code>([\s\S]+?)<\/code><\/pre>/g, (match, code) => {
+                return `
+                    <div class="code-header">
+                        <span>CODE</span>
+                        <button class="copy-btn" onclick="copyCodeSnippet(this)"><i class="fa-regular fa-copy"></i> Copy</button>
+                    </div>
+                    <pre><code>${code}</code></pre>
+                `;
+            });
+
+            bubble.innerHTML = `
+                <div class="message-sender">${senderName}</div>
+                <div class="message-body">${parsedHTML}</div>
+            `;
+            area.appendChild(bubble);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function copyCodeSnippet(btn) {
+            const pre = btn.parentElement.nextElementSibling;
+            const code = pre.querySelector('code').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                btn.innerHTML = `<i class="fa-solid fa-check" style="color: var(--accent-emerald)"></i> Copied!`;
+                setTimeout(() => {
+                    btn.innerHTML = `<i class="fa-regular fa-copy"></i> Copy`;
+                }, 2000);
+            }).catch(err => {
+                console.error("Clipboard copy failed:", err);
+            });
+        }
+    </script>
+</body>
+</html>
