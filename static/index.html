@@ -883,7 +883,7 @@
                 </div>
 
                 <div id="settings-dynamic-form">
-                    <h3 style="font-size: 13px; font-weight:600; margin-bottom: 12px; color: var(--accent-violet)">Model Preference Routing</h3>
+                    <h3 style="font-size: 13px; font-weight:600; margin-bottom: 12px; color: var(--accent-violet)"><i class="fa-solid fa-brain"></i> Model Preference Routing</h3>
                     
                     <div class="form-group">
                         <label>Planner / Architect</label>
@@ -904,9 +904,58 @@
                         <label>QA Specialist</label>
                         <select id="config-testing"></select>
                     </div>
+                </div>
+
+                <!-- API KEYS MANAGER BLOCK -->
+                <div class="form-group" style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 18px;">
+                    <h3 style="font-size: 13px; font-weight:600; margin-bottom: 12px; color: var(--accent-teal)"><i class="fa-solid fa-key"></i> Provider API Keys</h3>
+                    
+                    <div class="form-group">
+                        <label>Google Gemini Key</label>
+                        <input type="password" id="gemini-api-key" placeholder="Enter Gemini Key..." style="width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border); padding: 8px 10px; border-radius: 6px; color: #fff; font-size: 12px;" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>OpenAI API Key</label>
+                        <input type="password" id="openai-api-key" placeholder="Enter OpenAI Key..." style="width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border); padding: 8px 10px; border-radius: 6px; color: #fff; font-size: 12px;" />
+                    </div>
                     
                     <button class="btn btn-outline" id="save-config-btn" style="margin-bottom: 24px;">
-                        <i class="fa-solid fa-floppy-disk"></i> Save Configurations
+                        <i class="fa-solid fa-floppy-disk"></i> Save Keys & Configs
+                    </button>
+                </div>
+
+                <!-- CUSTOM MODEL ADDER FORM -->
+                <div class="form-group" style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 18px; margin-bottom: 24px;">
+                    <h3 style="font-size: 13px; font-weight:600; margin-bottom: 12px; color: var(--accent-amber)"><i class="fa-solid fa-circle-plus"></i> Add Custom Model</h3>
+                    
+                    <div class="form-group">
+                        <label>LLM Provider</label>
+                        <select id="new-model-provider" style="padding: 8px 10px; border-radius: 6px; font-size: 12px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border); color: #fff;">
+                            <option value="gemini">Google Gemini</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="ollama">Local Ollama</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Target Domain / Specialist</label>
+                        <select id="new-model-domain" style="padding: 8px 10px; border-radius: 6px; font-size: 12px; width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border); color: #fff;">
+                            <option value="planning">Planning (Master Agent)</option>
+                            <option value="coding">Coding (Developer Specialist)</option>
+                            <option value="security">Security (Security Specialist)</option>
+                            <option value="testing">Testing (QA Specialist)</option>
+                            <option value="default">Default / Base Fallback</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Model Name / Tag</label>
+                        <input type="text" id="new-model-name" placeholder="e.g. gpt-4o, claude-3-5-sonnet" style="width: 100%; background: rgba(255,255,255,0.03); border: 1px solid var(--surface-border); padding: 8px 10px; border-radius: 6px; color: #fff; font-size: 12px;" />
+                    </div>
+                    
+                    <button class="btn btn-outline" id="add-model-btn" onclick="handleAddCustomModel()" style="background: rgba(245, 158, 11, 0.05); border-color: rgba(245, 158, 11, 0.2); color: #f59e0b; font-size:12px;">
+                        <i class="fa-solid fa-plus"></i> Register Custom Model
                     </button>
                 </div>
 
@@ -971,21 +1020,29 @@
         </div>
 
         <!-- RIGHT PANEL: MILESTONES ROADMAP -->
-        <div class="panel roadmap-panel">
+        <div class="panel roadmap-panel" style="display: flex; flex-direction: column;">
             <h2 class="section-title"><i class="fa-solid fa-route"></i> Roadmap milestones</h2>
             
-            <div class="scrollable">
-                <div class="form-group" id="autonomous-control-group" style="display: none; background: rgba(99, 102, 241, 0.05); padding: 12px; border-radius: 8px; border: 1px dashed rgba(99, 102, 241, 0.2); margin-bottom: 20px;">
+            <div class="scrollable" style="flex: 1; display: flex; flex-direction: column; gap: 20px;">
+                <div class="form-group" id="autonomous-control-group" style="display: none; background: rgba(99, 102, 241, 0.05); padding: 12px; border-radius: 8px; border: 1px dashed rgba(99, 102, 241, 0.2); margin-bottom: 10px;">
                     <label style="color: var(--accent-violet); margin-bottom: 6px;">Autonomous Executions</label>
                     <button class="btn" id="run-auto-step-btn" style="padding: 8px 16px; font-size: 12px;">
                         <i class="fa-solid fa-rocket"></i> Run Next Milestone
                     </button>
                 </div>
                 
-                <div class="roadmap-cards" id="roadmap-milestones-list">
+                <div class="roadmap-cards" id="roadmap-milestones-list" style="flex: 1;">
                     <div style="color: var(--text-secondary); text-align: center; margin-top: 30px;">
                         <i class="fa-solid fa-route" style="font-size: 24px; margin-bottom: 10px; opacity: 0.5;"></i>
                         <p>No active project roadmap. Initialize planning first!</p>
+                    </div>
+                </div>
+
+                <!-- DYNAMIC TERMINAL CONSOLE LOG BLOCK -->
+                <div class="form-group" style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 18px; margin-top: 10px; display: flex; flex-direction: column;">
+                    <label style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-terminal" style="color: var(--accent-amber)"></i> Live Execution Console</label>
+                    <div id="terminal-console" style="background: #05070c; border: 1px solid var(--surface-border); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 11px; color: #38bdf8; overflow-y: auto; height: 180px; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); line-height: 1.5; white-space: pre-wrap; margin-top: 8px; scroll-behavior: smooth;">
+                        <span style="color: var(--text-secondary)">[System online. Console listening...]</span>
                     </div>
                 </div>
             </div>
@@ -997,6 +1054,7 @@
     <script>
         let isProjectActive = false;
         let activeSessionId = "";
+        let lastRenderedHistoryLength = 0; // Prevent chat jump-shaking on poll refresh
         let operationalMode = 'interactive'; // 'interactive' or 'autonomous'
         let localDownloadedModels = [];
 
@@ -1014,9 +1072,11 @@
             fetchOllamaModels();
             fetchConfigs();
             fetchSavedSessions();
+            fetchConsoleLogs();
             
             // Set up polling for roadmap changes in case autonomous runs in background
             setInterval(pollSystemStatus, 3000);
+            setInterval(fetchConsoleLogs, 3000);
         });
 
         // --- BUTTON BINDINGS ---
@@ -1079,6 +1139,61 @@
             } catch (err) {
                 console.error("Failed to fetch configurations:", err);
             }
+        }
+
+        async function fetchConsoleLogs() {
+            try {
+                const response = await fetch('/api/logs');
+                const data = await response.json();
+                const consoleEl = document.getElementById('terminal-console');
+                if (data.logs) {
+                    if (consoleEl.innerText !== data.logs) {
+                        consoleEl.innerText = data.logs;
+                        consoleEl.scrollTop = consoleEl.scrollHeight;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch console logs:", err);
+            }
+        }
+
+        async function handleAddCustomModel() {
+            const provider = document.getElementById('new-model-provider').value;
+            const domain = document.getElementById('new-model-domain').value;
+            const modelName = document.getElementById('new-model-name').value.trim();
+            
+            if (!modelName) {
+                return alert("Please specify a model name/tag!");
+            }
+            
+            if (!activeConfigData) {
+                return alert("System configurations are not fully loaded yet.");
+            }
+            
+            if (provider === 'gemini') {
+                activeConfigData.gemini_domain_models[domain] = modelName;
+                activeConfigData.default_gemini = modelName;
+            } else if (provider === 'ollama') {
+                if (!activeConfigData.ollama_domain_models[domain]) {
+                    activeConfigData.ollama_domain_models[domain] = [];
+                }
+                if (!activeConfigData.ollama_domain_models[domain].includes(modelName)) {
+                    activeConfigData.ollama_domain_models[domain].unshift(modelName);
+                }
+                activeConfigData.default_ollama = modelName;
+            } else if (provider === 'openai') {
+                if (!activeConfigData.openai_domain_models[domain]) {
+                    activeConfigData.openai_domain_models[domain] = [];
+                }
+                if (!activeConfigData.openai_domain_models[domain].includes(modelName)) {
+                    activeConfigData.openai_domain_models[domain].unshift(modelName);
+                }
+                activeConfigData.default_openai = modelName;
+            }
+            
+            await handleSaveConfig(true);
+            document.getElementById('new-model-name').value = '';
+            alert(`Model '${modelName}' successfully registered under ${provider.toUpperCase()} [${domain}]!`);
         }
 
         async function fetchSavedSessions() {
@@ -1183,32 +1298,51 @@
             }
         }
 
+        let activeConfigData = null;
+
         function populateConfigSelects(data) {
+            activeConfigData = data;
+            
+            // Set API Key inputs
+            document.getElementById('gemini-api-key').value = data.gemini_api_key || "";
+            document.getElementById('openai-api-key').value = data.openai_api_key || "";
+
             const selectPlanning = document.getElementById('config-planning');
             const selectCoding = document.getElementById('config-coding');
             const selectSecurity = document.getElementById('config-security');
             const selectTesting = document.getElementById('config-testing');
 
-            // Define possible model options
-            const models = [
+            // Collect all unique configured models from the domain preference arrays
+            const allModels = new Set([
                 "gemini-2.5-flash", "gemini-2.5-pro",
                 "llama3.2:latest", "llama3.2:3b", "llama3:latest",
                 "qwen2.5-coder:7b-instruct-q4_K_M", "qwen2.5-coder:3b", "qwen2.5-coder:1.5b",
-                "deepseek-coder:latest", "SmolLM2:latest"
-            ];
+                "deepseek-coder:latest", "SmolLM2:latest",
+                "gpt-4o-mini", "gpt-4o", "gpt-3.5-turbo"
+            ]);
+            
+            if (data.gemini_domain_models) {
+                Object.values(data.gemini_domain_models).forEach(m => { if (m) allModels.add(m); });
+            }
+            if (data.ollama_domain_models) {
+                Object.values(data.ollama_domain_models).forEach(arr => { if (Array.isArray(arr)) arr.forEach(m => { if (m) allModels.add(m); }); });
+            }
+            if (data.openai_domain_models) {
+                Object.values(data.openai_domain_models).forEach(arr => { if (Array.isArray(arr)) arr.forEach(m => { if (m) allModels.add(m); }); });
+            }
+            if (data.default_openai) allModels.add(data.default_openai);
 
             const selects = [selectPlanning, selectCoding, selectSecurity, selectTesting];
-            const keys = ["planning", "coding", "security", "testing"];
             const defaults = [
-                data.gemini_domain_models.planning || data.default_gemini,
-                data.ollama_domain_models.coding[0] || data.default_ollama,
-                data.ollama_domain_models.security[0] || data.default_ollama,
-                data.ollama_domain_models.testing[0] || data.default_ollama
+                (data.gemini_domain_models && data.gemini_domain_models.planning) || data.default_gemini,
+                (data.ollama_domain_models && data.ollama_domain_models.coding && data.ollama_domain_models.coding[0]) || data.default_ollama,
+                (data.ollama_domain_models && data.ollama_domain_models.security && data.ollama_domain_models.security[0]) || data.default_ollama,
+                (data.ollama_domain_models && data.ollama_domain_models.testing && data.ollama_domain_models.testing[0]) || data.default_ollama
             ];
 
             selects.forEach((select, idx) => {
                 select.innerHTML = '';
-                models.forEach(m => {
+                allModels.forEach(m => {
                     const opt = document.createElement('option');
                     opt.value = m;
                     opt.textContent = m;
@@ -1278,23 +1412,38 @@
             }
         }
 
-        async function handleSaveConfig() {
-            const config = {
-                default_gemini: "gemini-2.5-flash",
+        async function handleSaveConfig(silent = false) {
+            if (!activeConfigData) return;
+            
+            const geminiKey = document.getElementById('gemini-api-key').value.trim();
+            const openaiKey = document.getElementById('openai-api-key').value.trim();
+            
+            const configPayload = {
+                default_gemini: document.getElementById('config-planning').value,
                 default_ollama: document.getElementById('config-coding').value,
+                default_openai: activeConfigData.default_openai || "gpt-4o-mini",
+                gemini_api_key: geminiKey,
+                openai_api_key: openaiKey,
                 gemini_domain_models: {
                     planning: document.getElementById('config-planning').value,
-                    coding: "gemini-2.5-flash",
-                    security: "gemini-2.5-flash",
-                    testing: "gemini-2.5-flash",
-                    default: "gemini-2.5-flash"
+                    coding: activeConfigData.gemini_domain_models.coding || "gemini-2.5-flash",
+                    security: activeConfigData.gemini_domain_models.security || "gemini-2.5-flash",
+                    testing: activeConfigData.gemini_domain_models.testing || "gemini-2.5-flash",
+                    default: activeConfigData.gemini_domain_models.default || "gemini-2.5-flash"
                 },
                 ollama_domain_models: {
-                    planning: [document.getElementById('config-planning').value, "llama3.2:latest"],
-                    coding: [document.getElementById('config-coding').value, "qwen2.5-coder:latest"],
-                    security: [document.getElementById('config-security').value, "llama3.2:latest"],
-                    testing: [document.getElementById('config-testing').value, "deepseek-coder:latest"],
-                    default: [document.getElementById('config-coding').value, "llama3.2:latest"]
+                    planning: [document.getElementById('config-planning').value, ...(activeConfigData.ollama_domain_models.planning || [])].filter((v, i, a) => a.indexOf(v) === i),
+                    coding: [document.getElementById('config-coding').value, ...(activeConfigData.ollama_domain_models.coding || [])].filter((v, i, a) => a.indexOf(v) === i),
+                    security: [document.getElementById('config-security').value, ...(activeConfigData.ollama_domain_models.security || [])].filter((v, i, a) => a.indexOf(v) === i),
+                    testing: [document.getElementById('config-testing').value, ...(activeConfigData.ollama_domain_models.testing || [])].filter((v, i, a) => a.indexOf(v) === i),
+                    default: [document.getElementById('config-coding').value, ...(activeConfigData.ollama_domain_models.default || [])].filter((v, i, a) => a.indexOf(v) === i)
+                },
+                openai_domain_models: activeConfigData.openai_domain_models || {
+                    planning: ["gpt-4o-mini", "gpt-4o"],
+                    coding: ["gpt-4o", "gpt-4o-mini"],
+                    security: ["gpt-4o-mini"],
+                    testing: ["gpt-4o-mini"],
+                    default: ["gpt-4o-mini"]
                 }
             };
 
@@ -1302,12 +1451,15 @@
                 const response = await fetch('/api/config', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(config)
+                    body: JSON.stringify(configPayload)
                 });
                 const data = await response.json();
-                if (data.success) alert(data.message);
+                if (data.success && !silent) {
+                    alert("Configurations and API Keys successfully updated!");
+                }
                 
-                // Refresh status
+                // Refresh status and configurations
+                fetchConfigs();
                 fetchSystemStatus();
             } catch (err) {
                 alert("Save configuration failed: " + err);
@@ -1453,21 +1605,35 @@
                 }
             }
 
-            // Sync Chat History
+            // Sync Chat History (Render only if length changes, preventing scroll jumping)
             if (data.history && data.history.length > 0) {
-                const chatArea = document.getElementById('chat-messages-area');
-                chatArea.innerHTML = ''; // Clear out
-                
-                data.history.forEach(msg => {
-                    if (msg.role === 'system') {
-                        appendSystemMessage(msg.content);
-                    } else {
-                        appendMessageBubble(msg.name, msg.content, msg.role);
-                    }
-                });
-                
-                // Scroll to bottom
-                chatArea.scrollTop = chatArea.scrollHeight;
+                if (data.history.length !== lastRenderedHistoryLength) {
+                    const chatArea = document.getElementById('chat-messages-area');
+                    chatArea.innerHTML = ''; // Clear out
+                    
+                    data.history.forEach(msg => {
+                        if (msg.role === 'system') {
+                            appendSystemMessage(msg.content);
+                        } else {
+                            appendMessageBubble(msg.name, msg.content, msg.role);
+                        }
+                    });
+                    
+                    lastRenderedHistoryLength = data.history.length;
+                    // Scroll to bottom
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                }
+            } else if (!data.history || data.history.length === 0) {
+                if (lastRenderedHistoryLength > 0) {
+                    document.getElementById('chat-messages-area').innerHTML = `
+                        <div class="message-bubble message-system">
+                            <div class="message-body">
+                                <i class="fa-solid fa-circle-info"></i> System is online. Enter your goal above to initialize project planning!
+                            </div>
+                        </div>
+                    `;
+                    lastRenderedHistoryLength = 0;
+                }
             }
 
             // Sync Roadmap Milestones list

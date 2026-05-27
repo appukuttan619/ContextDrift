@@ -9,14 +9,24 @@ logger = logging.getLogger("WormholePM.LLMClient")
 
 class LLMClient:
     """
-    Unified LLM Client that wraps google-genai and local Ollama.
+    Unified LLM Client that wraps google-genai, OpenAI, and local Ollama.
     Automatically detects working API keys and falls back to Ollama.
     """
     def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
-        self.provider = provider  # 'gemini' or 'ollama'
+        self.provider = provider  # 'gemini', 'openai', or 'ollama'
         self.model = model
         self.gemini_client = None
         self.ollama_installed = False
+
+        # Load dynamic keys from config.py if present
+        try:
+            from . import config
+            if hasattr(config, "GEMINI_API_KEY") and config.GEMINI_API_KEY:
+                os.environ["GEMINI_API_KEY"] = config.GEMINI_API_KEY
+            if hasattr(config, "OPENAI_API_KEY") and config.OPENAI_API_KEY:
+                os.environ["OPENAI_API_KEY"] = config.OPENAI_API_KEY
+        except Exception:
+            pass
 
         # Attempt to import libraries
         try:
@@ -39,10 +49,22 @@ class LLMClient:
         self._detect_provider_and_model()
 
     def _detect_provider_and_model(self):
-        # 1. Check Gemini key in environment or local config
         gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        openai_key = os.environ.get("OPENAI_API_KEY")
         
-        # If no explicit provider is requested, let's try Gemini first if key is present
+        # 1. Check if OpenAI is explicitly requested or key is present first
+        if (self.provider == "openai" or (not self.provider and openai_key)):
+            self.provider = "openai"
+            if not self.model:
+                try:
+                    from .config import DEFAULT_OPENAI_MODEL
+                    self.model = DEFAULT_OPENAI_MODEL
+                except ImportError:
+                    self.model = "gpt-4o-mini"
+            logger.info(f"Connected successfully to OpenAI. Using model: {self.model}")
+            return
+
+        # 2. Check Gemini key in environment or local config
         if (self.provider == "gemini" or (not self.provider and gemini_key)) and self.genai:
             try:
                 # Test the key quickly with a lightweight generation call to ensure active quota
@@ -58,7 +80,7 @@ class LLMClient:
                 logger.warning(f"Failed to connect to Google Gemini (key might be invalid/revoked): {e}")
                 logger.info("Falling back to local Ollama...")
 
-        # 2. Fall back to Ollama
+        # 3. Fall back to Ollama
         if self.ollama_installed:
             try:
                 self.provider = "ollama"
@@ -86,7 +108,7 @@ class LLMClient:
             except Exception as e:
                 logger.error(f"Failed to list local Ollama models: {e}")
         
-        # 3. Final default fallback
+        # 4. Final default fallback
         if self.provider == "gemini":
             logger.warning("No working provider found, defaulting to simulated/dry-run mode using local variables.")
         else:
@@ -94,11 +116,60 @@ class LLMClient:
             self.model = "llama3"
             logger.warning(f"No active provider detected. Defaulting to Ollama with model: {self.model}")
 
+    def _call_openai_api(self, model: str, messages: List[Dict[str, str]], json_mode: bool = False) -> str:
+        import requests
+        openai_key = os.environ.get("OPENAI_API_KEY")
+        if not openai_key:
+            raise Exception("OpenAI API key not configured. Please add your key in the configurations panel.")
+            
+        headers = {
+            "Authorization": f"Bearer {openai_key}",
+            "Content-Type": "application/json"
+        }
+        
+        formatted_messages = []
+        for msg in messages:
+            role = msg["role"]
+            if role == "model" or role == "assistant":
+                role = "assistant"
+            elif role == "user" or role == "YOU":
+                role = "user"
+            formatted_messages.append({"role": role, "content": msg["content"]})
+            
+        payload = {
+            "model": model,
+            "messages": formatted_messages
+        }
+        
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+            
+        try:
+            response = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=30
+            )
+            response.raise_for_status()
+            res_data = response.json()
+            return res_data["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            logger.error(f"OpenAI Generation Error: {e}")
+            raise e
+
     def get_model_for_domain(self, domain: str) -> str:
         """
         Returns the best matching model for the specified domain/task based on config preferences.
         """
-        if self.provider == "gemini":
+        if self.provider == "openai":
+            try:
+                from .config import OPENAI_DOMAIN_MODELS, DEFAULT_OPENAI_MODEL
+                preferred = OPENAI_DOMAIN_MODELS.get(domain, OPENAI_DOMAIN_MODELS.get("default", [DEFAULT_OPENAI_MODEL]))
+                return preferred[0] if preferred else DEFAULT_OPENAI_MODEL
+            except Exception:
+                return self.model
+        elif self.provider == "gemini":
             try:
                 from .config import GEMINI_DOMAIN_MODELS, DEFAULT_GEMINI_MODEL
                 return GEMINI_DOMAIN_MODELS.get(domain, GEMINI_DOMAIN_MODELS.get("default", DEFAULT_GEMINI_MODEL))
@@ -136,10 +207,25 @@ class LLMClient:
     def generate_content(self, prompt: str, system_instruction: Optional[str] = None, json_mode: bool = False, domain: Optional[str] = None) -> str:
         """
         Sends a single generation request to the selected LLM provider.
-        Supports automatic run-time fallback to Ollama if Gemini fails.
+        Supports automatic run-time fallback to Ollama if primary provider fails.
         """
         target_model = self.get_model_for_domain(domain) if domain else self.model
         
+        if self.provider == "openai":
+            try:
+                messages = []
+                if system_instruction:
+                    messages.append({"role": "system", "content": system_instruction})
+                messages.append({"role": "user", "content": prompt})
+                return self._call_openai_api(model=target_model, messages=messages, json_mode=json_mode)
+            except Exception as e:
+                logger.warning(f"OpenAI API generation error on model {target_model}: {e}")
+                logger.info("Automatically falling back to local Ollama mid-execution...")
+                self.provider = "ollama"
+                self.model = self.get_model_for_domain("default")
+                target_model = self.get_model_for_domain(domain) if domain else self.model
+                # Fall through to Ollama implementation below
+                
         if self.provider == "gemini" and self.gemini_client:
             try:
                 config_args = {}
@@ -197,7 +283,7 @@ class LLMClient:
 
 class UnifiedChatSession:
     """
-    Maintains a chat context history for either Gemini or Ollama.
+    Maintains a chat context history for Gemini, OpenAI, or Ollama.
     """
     def __init__(self, client: LLMClient, system_instruction: Optional[str] = None, domain: Optional[str] = None, history: Optional[List[Dict[str, str]]] = None):
         self.client = client
@@ -207,9 +293,8 @@ class UnifiedChatSession:
         # Determine the model for this chat session
         self.model = self.client.get_model_for_domain(domain) if domain else self.client.model
         
-        # If there is a system instruction and no history, record it for Ollama
-        if not history and self.system_instruction and self.client.provider == "ollama":
-            # For Ollama we keep the system instruction at the very beginning of message history
+        # If there is a system instruction and no history, record it for Ollama/OpenAI
+        if not history and self.system_instruction and (self.client.provider == "ollama" or self.client.provider == "openai"):
             self.history.append({"role": "system", "content": self.system_instruction})
         
         # If Gemini, initialize real chat if possible
@@ -249,8 +334,21 @@ class UnifiedChatSession:
     def send_message(self, message: str, json_mode: bool = False) -> str:
         """
         Sends a message in the stateful chat session and appends it to history.
-        Supports automatic run-time fallback to Ollama if Gemini fails.
+        Supports automatic run-time fallback to Ollama if primary provider fails.
         """
+        if self.client.provider == "openai":
+            try:
+                self.history.append({"role": "user", "content": message})
+                content = self.client._call_openai_api(model=self.model, messages=self.history, json_mode=json_mode)
+                self.history.append({"role": "assistant", "content": content})
+                return content
+            except Exception as e:
+                logger.warning(f"OpenAI Chat Error on model {self.model}: {e}")
+                logger.info("Automatically falling back to local Ollama mid-session...")
+                self.client.provider = "ollama"
+                self.model = self.client.get_model_for_domain("default")
+                # Fall through to Ollama implementation below
+
         if self.client.provider == "gemini" and self.gemini_chat:
             try:
                 # Note: google-genai SDK handles history automatically inside gemini_chat
@@ -290,7 +388,8 @@ class UnifiedChatSession:
         # Ollama stateful implementation
         if True:
             try:
-                self.history.append({"role": "user", "content": message})
+                if not any(msg["content"] == message and msg["role"] == "user" for msg in self.history):
+                    self.history.append({"role": "user", "content": message})
                 
                 # Check model format support
                 response = self.client.ollama.chat(

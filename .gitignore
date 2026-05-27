@@ -20,3 +20,4 @@ venv.bak/
 output_app/.project_state.json
 output_app/notes.db
 sessions/
+wormhole_execution.log
